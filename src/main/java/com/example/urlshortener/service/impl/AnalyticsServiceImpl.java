@@ -10,7 +10,10 @@ import com.example.urlshortener.repository.UrlMappingRepository;
 import com.example.urlshortener.service.AnalyticsService;
 
 import lombok.RequiredArgsConstructor;
-
+import com.example.urlshortener.dto.TopUrlDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 @Service
 @RequiredArgsConstructor
 public class AnalyticsServiceImpl
@@ -21,6 +24,25 @@ public class AnalyticsServiceImpl
 
     private final ClickAnalyticsRepository
             clickAnalyticsRepository;
+    @Override
+    public Page<TopUrlDto> getTopUrls(
+            int page,
+            int size) {
+
+        Pageable pageable =
+                PageRequest.of(page, size);
+
+        return urlMappingRepository
+                .findAllByOrderByClickCountDesc(
+                        pageable
+                )
+                .map(url ->
+                        new TopUrlDto(
+                                url.getShortCode(),
+                                url.getClickCount()
+                        )
+                );
+    }
 
     @Override
     public AnalyticsResponseDto getAnalytics(
@@ -68,7 +90,7 @@ public class AnalyticsServiceImpl
                 )
                 .desktopClicks(
                         clickAnalyticsRepository
-                                .count(
+                                .countByUrlMappingAndDevice(
                                         urlMapping,
                                         "Desktop"
                                 )

@@ -86,14 +86,14 @@ public class UrlServiceImpl implements UrlService {
         UrlMapping urlMapping =
                 urlMappingRepository.findByShortCode(shortCode)
                         .orElseThrow(() ->
-                                new ExpiredLinkException(
+                                new ResourceNotFoundException(
                                         "Short URL has expired"
                                 		));
 
         if (urlMapping.getExpiresAt() != null &&
                 urlMapping.getExpiresAt().isBefore(LocalDateTime.now())) {
 
-        	throw new ExpiredLinkException(
+        	throw new ResourceNotFoundException(
         	        "Short URL has expired"
         	);
         }

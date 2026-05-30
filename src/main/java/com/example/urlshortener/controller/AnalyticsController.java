@@ -1,10 +1,11 @@
 package com.example.urlshortener.controller;
 
 import com.example.urlshortener.dto.AnalyticsResponseDto;
+import com.example.urlshortener.dto.TopUrlDto;
 import com.example.urlshortener.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
 
-import org.hibernate.query.Page;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
