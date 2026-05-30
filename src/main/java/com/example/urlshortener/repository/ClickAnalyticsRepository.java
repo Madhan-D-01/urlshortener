@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ClickAnalyticsRepository extends JpaRepository<ClickAnalytics, Long> {
-
+	long countByUrlMapping(UrlMapping urlMapping);
 	List<ClickAnalytics> findByUrlMapping(UrlMapping urlMapping);
 }

@@ -1,6 +1,7 @@
 package com.example.urlshortener.service.impl;
 
 import com.example.urlshortener.dto.UrlRequestDto;
+
 import com.example.urlshortener.dto.UrlResponseDto;
 import com.example.urlshortener.entity.UrlMapping;
 import com.example.urlshortener.exception.DuplicateShortCodeException;
@@ -8,6 +9,7 @@ import com.example.urlshortener.exception.ExpiredLinkException;
 import com.example.urlshortener.exception.ResourceNotFoundException;
 import com.example.urlshortener.repository.UrlMappingRepository;
 import com.example.urlshortener.service.UrlService;
+import com.example.urlshortener.service.cache.CacheService;
 import com.example.urlshortener.util.Base62Encoder;
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class UrlServiceImpl implements UrlService {
+	private final CacheService cacheService;
 
     private final UrlMappingRepository urlMappingRepository;
 
