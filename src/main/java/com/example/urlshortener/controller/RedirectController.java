@@ -1,6 +1,8 @@
 package com.example.urlshortener.controller;
 import com.example.urlshortener.entity.UrlMapping;
 import com.example.urlshortener.service.UrlService;
+
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -14,19 +16,18 @@ public class RedirectController {
 
     private final UrlService urlService;
 
-    @GetMapping("/{shortCode}")
+    @GetMapping("/r/{shortCode}")
     public ResponseEntity<Void> redirect(
-            @PathVariable String shortCode) {
+            @PathVariable String shortCode,
+            HttpServletRequest request) {
 
-        UrlMapping urlMapping =
-                urlService.getOriginalUrl(shortCode);
+        String userAgent = request.getHeader("User-Agent");
+
+        String originalUrl = urlService.resolveAndTrack(shortCode, userAgent);
 
         return ResponseEntity
                 .status(302)
-                .header(
-                        HttpHeaders.LOCATION,
-                        urlMapping.getOriginalUrl()
-                )
+                .header(HttpHeaders.LOCATION, originalUrl)
                 .build();
     }
 }

@@ -26,6 +26,7 @@ public class UrlMapping {
     private String shortCode;
 
     @Column(name = "click_count")
+    @Builder.Default
     private Long clickCount = 0L;
 
     @Column(name = "created_at", nullable = false)

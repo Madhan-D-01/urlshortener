@@ -2,6 +2,7 @@ package com.example.urlshortener.controller;
 
 import org.springframework.web.bind.annotation.PostMapping;
 
+
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -9,8 +10,7 @@ import com.example.urlshortener.dto.auth.AuthResponse;
 import com.example.urlshortener.dto.auth.LoginRequest;
 import com.example.urlshortener.dto.auth.RegisterRequest;
 import com.example.urlshortener.service.AuthService;
-
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import org.springframework.web.bind.annotation.RequestBody;
 import lombok.RequiredArgsConstructor;
 
 @RestController
