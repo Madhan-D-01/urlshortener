@@ -21,4 +21,5 @@ public interface ClickAnalyticsRepository
 
     List<ClickAnalytics> findByUrlMapping(
             UrlMapping urlMapping);
+    void deleteByUrlMapping(UrlMapping urlMapping);
 }

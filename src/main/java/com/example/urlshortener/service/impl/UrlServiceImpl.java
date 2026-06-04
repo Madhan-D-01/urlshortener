@@ -164,4 +164,28 @@ public class UrlServiceImpl implements UrlService {
                 .expiresAt(saved.getExpiresAt())
                 .build();
     }
+ // ---------------------------
+ // DELETE SHORT URL
+ // ---------------------------
+ @Override
+ @Transactional
+ public void deleteUrl(String shortCode) {
+
+     // 1. Find the URL or throw 404
+     UrlMapping urlMapping = urlMappingRepository
+             .findByShortCode(shortCode)
+             .orElseThrow(() -> new ResourceNotFoundException(
+                     "Short URL not found: " + shortCode));
+
+     // 2. Delete all click analytics for this URL first
+     //    (because of foreign key constraint)
+     clickAnalyticsRepository.deleteAll(
+             clickAnalyticsRepository.findByUrlMapping(urlMapping));
+
+     // 3. Delete from DB
+     urlMappingRepository.delete(urlMapping);
+
+     // 4. Remove from Redis cache
+     cacheService.deleteUrl(shortCode);
+ }
 }
