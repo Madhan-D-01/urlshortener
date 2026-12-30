@@ -65,7 +65,7 @@ class UrlIntegrationTest {
 		RegisterRequest request = new RegisterRequest();
 		request.setUsername("integrationuser");
 		request.setEmail("integration@test.com");
-		request.setPassword("test123");
+		request.setPassword("test1234");
 
 		MvcResult result = mockMvc
 				.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
@@ -92,7 +92,7 @@ class UrlIntegrationTest {
 		RegisterRequest request = new RegisterRequest();
 		request.setUsername("integrationuser"); // same username
 		request.setEmail("other@test.com");
-		request.setPassword("test123");
+		request.setPassword("test1234");
 
 		mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isBadRequest());
@@ -105,7 +105,7 @@ class UrlIntegrationTest {
 
 		LoginRequest request = new LoginRequest();
 		request.setUsername("integrationuser");
-		request.setPassword("test123");
+		request.setPassword("test1234");
 
 		mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isOk())
@@ -122,7 +122,7 @@ class UrlIntegrationTest {
 		request.setPassword("wrongpassword");
 
 		mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(request))).andExpect(status().isNotFound());
+				.content(objectMapper.writeValueAsString(request))).andExpect(status().isUnauthorized());
 	}
 
 	// ==================================================

@@ -1,11 +1,10 @@
 package com.example.urlshortener.rate_limit;
-import lombok.RequiredArgsConstructor;
+import java.time.Duration;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -19,28 +18,18 @@ public class RedisRateLimiterService
     private static final Duration WINDOW =
             Duration.ofMinutes(1);
 
+    private static final org.springframework.data.redis.core.script.RedisScript<Long> SCRIPT =
+            new org.springframework.data.redis.core.script.DefaultRedisScript<>(
+                    "local c = redis.call('INCR', KEYS[1]) "
+                    + "if c == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end "
+                    + "return c",
+                    Long.class);
+
     @Override
     public boolean isAllowed(String key) {
-
-        String redisKey =
-                "rate_limit:" + key;
-
-        Long count =
-                redisTemplate.opsForValue()
-                        .increment(redisKey);
-
-        if (count == null) {
-            return false;
-        }
-
-        if (count == 1) {
-
-            redisTemplate.expire(
-                    redisKey,
-                    WINDOW
-            );
-        }
-
-        return count <= LIMIT;
+        Long count = redisTemplate.execute(SCRIPT,
+                java.util.List.of("rate_limit:" + key),
+                String.valueOf(WINDOW.toSeconds()));
+        return count != null && count <= LIMIT;
     }
 }

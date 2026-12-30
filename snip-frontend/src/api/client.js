@@ -38,6 +38,10 @@ export async function request(path, options = {}) {
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
+        if (res.status === 401 && token && !path.startsWith('/api/v1/auth')) {
+            clearAuthSession();
+            window.location.assign('/login');
+        }
         if (data && typeof data === 'object') {
             const firstFieldError = Object.values(data).find((v) => typeof v === 'string');
             throw new Error(

@@ -17,13 +17,13 @@ import org.springframework.stereotype.Service;
 public class AuthServiceImpl implements AuthService {
 
     private final JwtService jwtService;
-    private final UserRepository userRepository;     
-    private final PasswordEncoder passwordEncoder;     
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public AuthResponse register(RegisterRequest request) {
 
-       
+
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new DuplicateShortCodeException(
                     "Username already taken: " + request.getUsername());
@@ -34,7 +34,7 @@ public class AuthServiceImpl implements AuthService {
                     "Email already registered: " + request.getEmail());
         }
 
-      
+
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
@@ -44,7 +44,7 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
-       
+
         String token = jwtService.generateToken(request.getUsername());
 
         return AuthResponse.builder()
@@ -56,17 +56,15 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse login(LoginRequest request) {
 
-        
-        User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found: " + request.getUsername()));
 
-       
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new ResourceNotFoundException("Invalid credentials");
+        User user = userRepository.findByUsername(request.getUsername()).orElse(null);
+        if (user == null
+                || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new org.springframework.security.authentication.BadCredentialsException(
+                    "Invalid username or password");
         }
 
-        
+
         String token = jwtService.generateToken(user.getUsername());
 
         return AuthResponse.builder()
