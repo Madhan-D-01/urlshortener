@@ -1,0 +1,15 @@
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.analytics-form {
+    display: flex;
+    gap: 8px;
+}
+
+.analytics-form input {
+    flex: 1;
+}

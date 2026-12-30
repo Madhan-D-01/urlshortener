@@ -1,0 +1,68 @@
+.result-card {
+    margin-top: 24px;
+    padding: 24px;
+    text-align: left;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+}
+
+.result-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.result-card__header h2 {
+    margin: 0;
+}
+
+.result-card__badge {
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-success);
+    background: var(--color-success-bg);
+    border-radius: 999px;
+}
+
+.result-card__short {
+    display: block;
+    margin-top: 16px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.result-card__dest {
+    color: var(--color-text-muted);
+}
+
+.result-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    margin: 16px 0;
+}
+
+.result-card__meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.result-card__meta dt {
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.result-card__meta dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.result-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
