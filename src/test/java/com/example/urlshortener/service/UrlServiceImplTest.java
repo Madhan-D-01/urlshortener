@@ -1,6 +1,7 @@
 package com.example.urlshortener.service;
 
 import com.example.urlshortener.dto.UrlRequestDto;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.example.urlshortener.dto.UrlResponseDto;
 import com.example.urlshortener.entity.ClickAnalytics;
 import com.example.urlshortener.entity.UrlMapping;
@@ -11,7 +12,6 @@ import com.example.urlshortener.repository.ClickAnalyticsRepository;
 import com.example.urlshortener.repository.UrlMappingRepository;
 import com.example.urlshortener.service.cache.CacheService;
 import com.example.urlshortener.service.impl.UrlServiceImpl;
-import com.example.urlshortener.util.Base62Encoder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,6 +52,14 @@ class UrlServiceImplTest {
     // --------------------------------------------------
     @BeforeEach
     void setUp() {
+
+        // Set configurable backend URL for testing
+        ReflectionTestUtils.setField(
+                urlService,
+                "baseUrl",
+                "http://localhost:8085"
+        );
+
         // A reusable sample UrlMapping entity
         sampleUrlMapping = UrlMapping.builder()
                 .id(1L)
@@ -72,49 +80,19 @@ class UrlServiceImplTest {
     // ==================================================
 
     @Test
-    @DisplayName("Should shorten URL and return response with Base62 code")
+    @DisplayName("Should shorten URL with a random 7-character code")
     void shouldShortenUrlSuccessfully() {
-
-        // ARRANGE — mock the two saves
-        // First save returns entity with ID (simulates DB auto-increment)
-        UrlMapping savedWithId = UrlMapping.builder()
-                .id(1L)
-                .shortCode("tmp_abc123")
-                .originalUrl("https://google.com")
-                .clickCount(0L)
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        // Second save returns entity with real Base62 shortCode
-        UrlMapping savedWithCode = UrlMapping.builder()
-                .id(1L)
-                .shortCode("1")
-                .originalUrl("https://google.com")
-                .clickCount(0L)
-                .createdAt(LocalDateTime.now())
-                .build();
-
         when(urlMappingRepository.save(any(UrlMapping.class)))
-                .thenReturn(savedWithId)   // first save → gives ID
-                .thenReturn(savedWithCode); // second save → gives shortCode
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // ACT
         UrlResponseDto response = urlService.shortenUrl(sampleRequest);
 
-        // ASSERT
-        assertNotNull(response);
-        assertEquals("https://google.com", response.getOriginalUrl());
-        assertEquals("1", response.getShortCode());
-        assertTrue(response.getShortUrl().contains("/r/1"));
-
-        // Verify save was called TWICE (temp + real code)
-        verify(urlMappingRepository, times(2)).save(any(UrlMapping.class));
-
-        // Verify Redis cache was populated
-        verify(cacheService, times(1))
-                .saveUrl(eq("1"), eq("https://google.com"));
+        assertTrue(response.getShortCode().matches("[0-9a-zA-Z]{7}"));
+        assertEquals("http://localhost:8085/r/" + response.getShortCode(),
+                response.getShortUrl());
+        verify(urlMappingRepository, times(1)).save(any(UrlMapping.class));
+        verify(cacheService).saveUrl(response.getShortCode(), "https://google.com");
     }
-
     @Test
     @DisplayName("Should shorten URL with custom alias successfully")
     void shouldShortenUrlWithCustomAlias() {
@@ -141,7 +119,7 @@ class UrlServiceImplTest {
 
         // ASSERT
         assertEquals("google", response.getShortCode());
-        assertTrue(response.getShortUrl().contains("/r/google"));
+        assertEquals("http://localhost:8085/r/google", response.getShortUrl());
 
         // Only ONE save for custom alias (no temp needed)
         verify(urlMappingRepository, times(1)).save(any(UrlMapping.class));
@@ -293,39 +271,4 @@ class UrlServiceImplTest {
     // ==================================================
     // BASE62 ENCODER TESTS
     // ==================================================
-
-    @Test
-    @DisplayName("Should encode ID 1 to '1'")
-    void shouldEncodeIdOneToOne() {
-        assertEquals("1", Base62Encoder.encode(1L));
-    }
-
- // CORRECT
-    @Test
-    @DisplayName("Should encode ID 10 to 'a'")
-    void shouldEncodeId10ToA() {
-        // Base62 charset: 0-9 then a-z then A-Z
-        // index 10 = 'a'
-        assertEquals("a", Base62Encoder.encode(10L));
-    }
-
-    @Test
-    @DisplayName("Should encode ID 62 to '10' (Base62 two digits)")
-    void shouldEncodeId62To10() {
-        // 62 in Base62 = 1*62 + 0 = "10"
-        assertEquals("10", Base62Encoder.encode(62L));
-    }
-    @Test
-    @DisplayName("Should encode ID 0 to '0'")
-    void shouldEncodeZeroToZero() {
-        assertEquals("0", Base62Encoder.encode(0L));
-    }
-
-    @Test
-    @DisplayName("Should produce non-blank code for large ID")
-    void shouldProduceNonBlankCodeForLargeId() {
-        String encoded = Base62Encoder.encode(999999L);
-        assertNotNull(encoded);
-        assertFalse(encoded.isBlank());
-    }
 }

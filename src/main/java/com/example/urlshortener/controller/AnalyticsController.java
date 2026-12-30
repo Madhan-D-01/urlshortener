@@ -1,12 +1,14 @@
 package com.example.urlshortener.controller;
 
-import com.example.urlshortener.dto.AnalyticsResponseDto;
-import com.example.urlshortener.dto.TopUrlDto;
-import com.example.urlshortener.service.AnalyticsService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.data.domain.Page;
-import org.springframework.web.bind.annotation.*;
+import com.example.urlshortener.dto.AnalyticsResponseDto;
+import com.example.urlshortener.service.AnalyticsService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/analytics")
@@ -21,17 +23,5 @@ public class AnalyticsController {
 
         return analyticsService
                 .getAnalytics(shortCode);
-    }
-    @GetMapping("/top")
-    public Page<TopUrlDto> topUrls(
-
-            @RequestParam(defaultValue = "0")
-            int page,
-
-            @RequestParam(defaultValue = "10")
-            int size) {
-
-        return analyticsService
-                .getTopUrls(page, size);
     }
 }

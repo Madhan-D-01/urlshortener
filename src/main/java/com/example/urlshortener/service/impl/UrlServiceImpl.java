@@ -1,6 +1,11 @@
 package com.example.urlshortener.service.impl;
 
 import com.example.urlshortener.dto.UrlRequestDto;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.beans.factory.annotation.Value;
 import com.example.urlshortener.dto.UrlResponseDto;
 import com.example.urlshortener.entity.ClickAnalytics;
 import com.example.urlshortener.entity.UrlMapping;
@@ -11,14 +16,12 @@ import com.example.urlshortener.repository.ClickAnalyticsRepository;
 import com.example.urlshortener.repository.UrlMappingRepository;
 import com.example.urlshortener.service.UrlService;
 import com.example.urlshortener.service.cache.CacheService;
-import com.example.urlshortener.util.Base62Encoder;
 import com.example.urlshortener.util.UserAgentUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.example.urlshortener.util.ShortCodeGenerator;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,64 +30,46 @@ public class UrlServiceImpl implements UrlService {
     private final ClickAnalyticsRepository clickAnalyticsRepository;
     private final CacheService cacheService;
     private final UrlMappingRepository urlMappingRepository;
-
+    @Value("${app.base-url:http://localhost:8085}")
+    private String baseUrl;
     // ---------------------------
     // CREATE SHORT URL
     // ---------------------------
     @Override
     @Transactional
     public UrlResponseDto shortenUrl(UrlRequestDto requestDto) {
+        String alias = requestDto.getCustomAlias();
+        String shortCode;
 
-        // 1. Handle custom alias
-        if (requestDto.getCustomAlias() != null
-                && !requestDto.getCustomAlias().isBlank()) {
-
-            if (urlMappingRepository.existsByShortCode(
-                    requestDto.getCustomAlias())) {
+        if (alias != null && !alias.isBlank()) {
+            if (urlMappingRepository.existsByShortCode(alias)) {
                 throw new DuplicateShortCodeException(
-                        "Custom alias already exists: "
-                        + requestDto.getCustomAlias());
+                        "Custom alias already exists: " + alias);
             }
-
-            // Save directly with custom alias — no temp needed
-            UrlMapping urlMapping = UrlMapping.builder()
-                    .originalUrl(requestDto.getOriginalUrl())
-                    .shortCode(requestDto.getCustomAlias())
-                    .expiresAt(requestDto.getExpiresAt())
-                    .clickCount(0L)
-                    .build();
-
-            UrlMapping saved = urlMappingRepository.save(urlMapping);
-            cacheService.saveUrl(saved.getShortCode(),
-                    saved.getOriginalUrl());
-
-            return buildResponse(saved);
+            shortCode = alias;
+        } else {
+            shortCode = generateUniqueCode();
         }
 
-        // 2. Auto-generate: save with temp unique placeholder first
-        //    (needed because short_code is NOT NULL in DB)
-        String tempCode = "tmp_" + UUID.randomUUID()
-                .toString().replace("-", "").substring(0, 8);
-
-        UrlMapping urlMapping = UrlMapping.builder()
+        UrlMapping saved = urlMappingRepository.save(UrlMapping.builder()
                 .originalUrl(requestDto.getOriginalUrl())
-                .shortCode(tempCode)          // ← temp placeholder
+                .shortCode(shortCode)
+                .ownerUsername(currentUsername())
                 .expiresAt(requestDto.getExpiresAt())
-                .clickCount(0L)
-                .build();
+                .build());
 
-        UrlMapping saved = urlMappingRepository.save(urlMapping);
-
-        // 3. Now we have the DB-generated ID → encode it to Base62
-        String shortCode = Base62Encoder.encode(saved.getId());
-        saved.setShortCode(shortCode);
-        saved = urlMappingRepository.save(saved); // update with real code
-
-        // 4. Cache in Redis
         cacheService.saveUrl(saved.getShortCode(), saved.getOriginalUrl());
-
-        // 5. Build response
         return buildResponse(saved);
+    }
+
+    private String generateUniqueCode() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String code = ShortCodeGenerator.generate();
+            if (!urlMappingRepository.existsByShortCode(code)) {
+                return code;
+            }
+        }
+        throw new IllegalStateException("Could not generate a unique short code");
     }
 
     // ---------------------------
@@ -158,8 +143,7 @@ public class UrlServiceImpl implements UrlService {
         return UrlResponseDto.builder()
                 .originalUrl(saved.getOriginalUrl())
                 .shortCode(saved.getShortCode())
-                .shortUrl("http://localhost:8085/r/"
-                        + saved.getShortCode())
+                .shortUrl(baseUrl + "/r/" + saved.getShortCode())
                 .createdAt(saved.getCreatedAt())
                 .expiresAt(saved.getExpiresAt())
                 .build();
@@ -176,6 +160,10 @@ public class UrlServiceImpl implements UrlService {
              .findByShortCode(shortCode)
              .orElseThrow(() -> new ResourceNotFoundException(
                      "Short URL not found: " + shortCode));
+     String username = currentUsername();
+     if (username == null || !username.equals(urlMapping.getOwnerUsername())) {
+         throw new AccessDeniedException("You can only delete your own links");
+     }
 
      // 2. Delete all click analytics for this URL first
      //    (because of foreign key constraint)
@@ -187,5 +175,12 @@ public class UrlServiceImpl implements UrlService {
 
      // 4. Remove from Redis cache
      cacheService.deleteUrl(shortCode);
+ }
+ private String currentUsername() {
+     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+     if (auth == null || auth instanceof AnonymousAuthenticationToken) {
+         return null;
+     }
+     return auth.getName();
  }
 }
