@@ -37,7 +37,6 @@ export default function Profile({ user = '', onCopy, onToast, onLogout }) {
         );
     }
 
-    const totalClicks = links.reduce((sum, item) => sum + Number(item.clicks ?? 0), 0);
     const initials = user
         .trim()
         .split(/\s+/)
@@ -86,7 +85,6 @@ export default function Profile({ user = '', onCopy, onToast, onLogout }) {
                             <div>
                                 <div className="d-flex align-items-center gap-2">
                                     <h1 className="h4 fw-bold mb-0">{user}</h1>
-                                    <span className="short-pill">ACTIVE</span>
                                 </div>
                                 <p className="mb-0 small" style={{ color: 'var(--text-muted)' }}>
                                     Snip Developer Workspace · Signed in
@@ -116,7 +114,7 @@ export default function Profile({ user = '', onCopy, onToast, onLogout }) {
 
                 {/* Summary Stats */}
                 <section className="row g-3 mb-4">
-                    <div className="col-12 col-sm-6">
+                    <div className="col-12">
                         <div className="short-card h-100">
                             <div className="small fw-medium mb-1" style={{ color: 'var(--text-muted)' }}>
                                 Saved Links (This Device)
@@ -126,16 +124,7 @@ export default function Profile({ user = '', onCopy, onToast, onLogout }) {
                             </div>
                         </div>
                     </div>
-                    <div className="col-12 col-sm-6">
-                        <div className="short-card h-100">
-                            <div className="small fw-medium mb-1" style={{ color: 'var(--text-muted)' }}>
-                                Tracked Clicks (Cached)
-                            </div>
-                            <div className="fw-bold font-mono-code" style={{ fontSize: '28px' }}>
-                                {totalClicks.toLocaleString()}
-                            </div>
-                        </div>
-                    </div>
+
                 </section>
 
                 {error && (

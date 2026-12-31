@@ -115,7 +115,6 @@ export default function Analytics({ user = '', onCopy, onToast }) {
             <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
               <div className="flex-grow-1" style={{ minWidth: 0 }}>
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                  <span className="short-pill">ACTIVE</span>
                   <span className="short-endpoint-badge text-break" style={{ color: 'var(--primary)' }}>
                     {REDIRECT_BASE_URL}
                     {data.shortCode}
@@ -147,20 +146,11 @@ export default function Analytics({ user = '', onCopy, onToast }) {
               <div className="short-card h-100 d-flex flex-column justify-content-between gap-3">
                 <div className="d-flex align-items-center justify-content-between">
                   <span className="small fw-medium" style={{ color: 'var(--text-muted)' }}>Total Clicks</span>
-                  <span className="short-pill">+LIVE</span>
                 </div>
                 <div className="fw-bold font-mono-code" style={{ fontSize: '32px' }}>
                   {total.toLocaleString()}
                 </div>
-                <div className="sparkline-row" aria-hidden="true">
-                  <div className="sparkline-bar" style={{ height: '30%' }} />
-                  <div className="sparkline-bar" style={{ height: '45%' }} />
-                  <div className="sparkline-bar" style={{ height: '40%' }} />
-                  <div className="sparkline-bar" style={{ height: '60%' }} />
-                  <div className="sparkline-bar mid" style={{ height: '70%' }} />
-                  <div className="sparkline-bar mid" style={{ height: '82%' }} />
-                  <div className="sparkline-bar peak" style={{ height: '100%' }} />
-                </div>
+
               </div>
             </div>
 
