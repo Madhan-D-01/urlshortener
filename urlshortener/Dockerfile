@@ -28,9 +28,12 @@ WORKDIR /app
 
 # Copy only the built JAR from Stage 1
 COPY --from=builder /app/target/*.jar app.jar
+RUN addgroup -S app && adduser -S app -G app
+USER app
 
-# Expose the port Spring Boot runs on
 EXPOSE 8085
 
-# Run the app
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD wget -qO- http://localhost:8085/health || exit 1
+
 ENTRYPOINT ["java", "-jar", "app.jar"]
