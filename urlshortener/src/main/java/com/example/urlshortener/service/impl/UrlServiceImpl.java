@@ -32,6 +32,7 @@ public class UrlServiceImpl implements UrlService {
     private final UrlMappingRepository urlMappingRepository;
     @Value("${app.base-url:http://localhost:8085}")
     private String baseUrl;
+
     // ---------------------------
     // CREATE SHORT URL
     // ---------------------------
@@ -84,7 +85,9 @@ public class UrlServiceImpl implements UrlService {
                 .findByShortCode(shortCode)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Short URL not found: " + shortCode));
-
+        if (urlMapping.isDisabled()) {
+            throw new ExpiredLinkException("This link has been disabled");
+        }
         // 2. Populate cache if miss
         if (cacheService.getUrl(shortCode) == null) {
             cacheService.saveUrl(shortCode, urlMapping.getOriginalUrl());
@@ -98,7 +101,7 @@ public class UrlServiceImpl implements UrlService {
 
         // 4. Parse User-Agent
         String browser = UserAgentUtil.detectBrowser(userAgent);
-        String device  = UserAgentUtil.detectDevice(userAgent);
+        String device = UserAgentUtil.detectDevice(userAgent);
 
         // 5. Save click analytics
         ClickAnalytics analytics = ClickAnalytics.builder()
@@ -111,7 +114,7 @@ public class UrlServiceImpl implements UrlService {
         // 6. Increment click count
         urlMapping.setClickCount(
                 (urlMapping.getClickCount() == null
-                        ? 0 : urlMapping.getClickCount()) + 1);
+                ? 0 : urlMapping.getClickCount()) + 1);
         urlMappingRepository.save(urlMapping);
 
         return urlMapping.getOriginalUrl();
@@ -148,39 +151,41 @@ public class UrlServiceImpl implements UrlService {
                 .expiresAt(saved.getExpiresAt())
                 .build();
     }
- // ---------------------------
- // DELETE SHORT URL
- // ---------------------------
- @Override
- @Transactional
- public void deleteUrl(String shortCode) {
+    // ---------------------------
+    // DELETE SHORT URL
+    // ---------------------------
 
-     // 1. Find the URL or throw 404
-     UrlMapping urlMapping = urlMappingRepository
-             .findByShortCode(shortCode)
-             .orElseThrow(() -> new ResourceNotFoundException(
-                     "Short URL not found: " + shortCode));
-     String username = currentUsername();
-     if (username == null || !username.equals(urlMapping.getOwnerUsername())) {
-         throw new AccessDeniedException("You can only delete your own links");
-     }
+    @Override
+    @Transactional
+    public void deleteUrl(String shortCode) {
 
-     // 2. Delete all click analytics for this URL first
-     //    (because of foreign key constraint)
-     clickAnalyticsRepository.deleteAll(
-             clickAnalyticsRepository.findByUrlMapping(urlMapping));
+        // 1. Find the URL or throw 404
+        UrlMapping urlMapping = urlMappingRepository
+                .findByShortCode(shortCode)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Short URL not found: " + shortCode));
+        String username = currentUsername();
+        if (username == null || !username.equals(urlMapping.getOwnerUsername())) {
+            throw new AccessDeniedException("You can only delete your own links");
+        }
 
-     // 3. Delete from DB
-     urlMappingRepository.delete(urlMapping);
+        // 2. Delete all click analytics for this URL first
+        //    (because of foreign key constraint)
+        clickAnalyticsRepository.deleteAll(
+                clickAnalyticsRepository.findByUrlMapping(urlMapping));
 
-     // 4. Remove from Redis cache
-     cacheService.deleteUrl(shortCode);
- }
- private String currentUsername() {
-     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-     if (auth == null || auth instanceof AnonymousAuthenticationToken) {
-         return null;
-     }
-     return auth.getName();
- }
+        // 3. Delete from DB
+        urlMappingRepository.delete(urlMapping);
+
+        // 4. Remove from Redis cache
+        cacheService.deleteUrl(shortCode);
+    }
+
+    private String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+        return auth.getName();
+    }
 }
