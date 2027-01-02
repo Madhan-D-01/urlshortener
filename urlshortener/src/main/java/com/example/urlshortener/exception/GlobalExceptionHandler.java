@@ -12,6 +12,13 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<?> handleBadInput(IllegalArgumentException ex) {
+		Map<String, Object> error = new HashMap<>();
+		error.put("message", ex.getMessage());
+		return ResponseEntity.badRequest().body(error);
+	}
+
 	@ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
 	public ResponseEntity<?> handleBadCredentials(
 			org.springframework.security.authentication.BadCredentialsException ex) {

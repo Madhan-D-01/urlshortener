@@ -1,11 +1,16 @@
 package com.example.urlshortener.service.impl;
 
-import com.example.urlshortener.dto.UrlRequestDto;
+import java.time.LocalDateTime;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.urlshortener.dto.UrlRequestDto;
 import com.example.urlshortener.dto.UrlResponseDto;
 import com.example.urlshortener.entity.ClickAnalytics;
 import com.example.urlshortener.entity.UrlMapping;
@@ -14,14 +19,13 @@ import com.example.urlshortener.exception.ExpiredLinkException;
 import com.example.urlshortener.exception.ResourceNotFoundException;
 import com.example.urlshortener.repository.ClickAnalyticsRepository;
 import com.example.urlshortener.repository.UrlMappingRepository;
+import com.example.urlshortener.service.UrlSafetyService;
 import com.example.urlshortener.service.UrlService;
 import com.example.urlshortener.service.cache.CacheService;
-import com.example.urlshortener.util.UserAgentUtil;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.example.urlshortener.util.ShortCodeGenerator;
-import java.time.LocalDateTime;
+import com.example.urlshortener.util.UserAgentUtil;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +33,7 @@ public class UrlServiceImpl implements UrlService {
 
     private final ClickAnalyticsRepository clickAnalyticsRepository;
     private final CacheService cacheService;
+    private final UrlSafetyService urlSafetyService;
     private final UrlMappingRepository urlMappingRepository;
     @Value("${app.base-url:http://localhost:8085}")
     private String baseUrl;
@@ -39,6 +44,10 @@ public class UrlServiceImpl implements UrlService {
     @Override
     @Transactional
     public UrlResponseDto shortenUrl(UrlRequestDto requestDto) {
+        if (urlSafetyService.isUnsafe(requestDto.getOriginalUrl())) {
+            throw new IllegalArgumentException(
+                    "Google Safe Browsing flags this address as unsafe");
+        }
         String alias = requestDto.getCustomAlias();
         String shortCode;
 
